@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Edit Person</h2>
+<form method="post">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    <label>{{ field.label }}</label>{{ field }}{{ field.errors }}
+  {% endfor %}
+  <button type="submit">Save changes</button>
+  <a href="{% url 'person_list' %}">Cancel</a>
+</form>
+{% endblock %}

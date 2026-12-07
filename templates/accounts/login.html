@@ -1,12 +1,21 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block content %}
-<h2>Log in</h2>
-<form method="post">{% csrf_token %}
-  {{ form.non_field_errors }}
-  <label>Email</label>{{ form.username }}
-  <label>Password</label>{{ form.password }}
-  <input type="hidden" name="next" value="{{ next }}">
-  <button type="submit">Log in</button>
-</form>
-<p>No account yet? <a href="{% url 'register' %}">Register</a></p>
+<div class="card auth-card">
+  <div class="auth-logo">
+    <img src="{% static 'images/singil-logo-horizontal.svg' %}" alt="SINGIL">
+  </div>
+  <h2>Log in</h2>
+  <p class="subtitle">Track who owes you and what you owe in one place.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <label for="id_username">Email</label>{{ form.username }}
+    <label for="id_password">Password</label>{{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" style="width:100%;">Log in</button>
+  </form>
+  <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--muted);">
+    No account yet? <a href="{% url 'register' %}">Create an account</a>
+  </p>
+</div>
 {% endblock %}

@@ -1,14 +1,20 @@
 {% extends 'base.html' %}
 {% block content %}
-<h2>Record Repayment</h2>
-<p>{{ transaction.person.person_name }} — remaining balance:
-   <strong>₱{{ transaction.remaining_balance|floatformat:2 }}</strong></p>
-<form method="post">{% csrf_token %}
-  {{ form.non_field_errors }}
-  {% for field in form %}
-    <label>{{ field.label }}</label>{{ field }}{{ field.errors }}
-  {% endfor %}
-  <button type="submit">Save repayment</button>
-  <a href="{% url 'transaction_detail' transaction.pk %}">Cancel</a>
-</form>
+<div class="card" style="max-width:560px;margin:0 auto;">
+  <h2>Record Repayment</h2>
+  <p class="subtitle">{{ transaction.person.person_name }} — remaining balance:
+     <strong style="color:var(--brand-purple);">₱{{ transaction.remaining_balance|floatformat:2 }}</strong></p>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {{ field.errors }}
+    {% endfor %}
+    <div class="actions">
+      <button type="submit">Save repayment</button>
+      <a class="btn btn-secondary" href="{% url 'transaction_detail' transaction.pk %}">Cancel</a>
+    </div>
+  </form>
+</div>
 {% endblock %}

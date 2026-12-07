@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction as db_tx
 from django.utils import timezone
 
 
@@ -88,8 +88,18 @@ class Transaction(models.Model):
 
 
 def refresh_statuses(queryset):
+    """Recalculates statuses for a queryset in a single atomic batch and returns the updated count."""
+    status_map = {s.status_name: s for s in DebtStatus.objects.all()}
+    to_update = []
     for t in queryset.select_related('status'):
-        t.refresh_status()
+        new_status = status_map[t.compute_status_name()]
+        if t.status_id != new_status.id:
+            t.status = new_status
+            to_update.append(t)
+    if to_update:
+        with db_tx.atomic():
+            Transaction.objects.bulk_update(to_update, ['status'])
+    return len(to_update)
 
 
         

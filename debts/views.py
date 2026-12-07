@@ -1,5 +1,8 @@
+from decimal import Decimal
+
 from django.contrib import messages
-from django.db import transaction as db_tx
+from django.db import IntegrityError, transaction as db_tx
+from django.db.models import Sum
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -15,9 +18,13 @@ def person_list(request):
         if form.is_valid():
             person = form.save(commit=False)
             person.user = request.user
-            person.save()
-            messages.success(request, f'{person.person_name} was added.')
-            return redirect('person_list')
+            try:
+                person.save()
+            except IntegrityError:
+                form.add_error('person_name', 'You already have a person with this name.')
+            else:
+                messages.success(request, f'{person.person_name} was added.')
+                return redirect('person_list')
         messages.error(request, 'Please fix the errors below.')
     people = Person.objects.filter(user=request.user)
     return render(request, 'debts/person_list.html', {'form': form, 'people': people})
@@ -29,9 +36,13 @@ def person_edit(request, pk):
     form = PersonForm(request.POST or None, instance=person, user=request.user)
     if request.method == 'POST':
         if form.is_valid():
-            form.save()
-            messages.success(request, f'{person.person_name} was updated.')
-            return redirect('person_list')
+            try:
+                form.save()
+            except IntegrityError:
+                form.add_error('person_name', 'You already have a person with this name.')
+            else:
+                messages.success(request, f'{person.person_name} was updated.')
+                return redirect('person_list')
         messages.error(request, 'Please fix the errors below.')
     return render(request, 'debts/person_form.html', {'form': form, 'person': person})
 
@@ -69,10 +80,11 @@ def transaction_create(request):
     form = TransactionForm(request.POST or None, user=request.user)
     if request.method == 'POST':
         if form.is_valid():
-            t = form.save(commit=False)
-            t.remaining_balance = t.principal_amount
-            t.update_status()
-            t.save()
+            with db_tx.atomic():
+                t = form.save(commit=False)
+                t.remaining_balance = t.principal_amount
+                t.update_status()
+                t.save()
             messages.success(request, 'Transaction recorded.')
             return redirect('transaction_detail', pk=t.pk)
         messages.error(request, 'Please fix the errors below.')
@@ -81,8 +93,11 @@ def transaction_create(request):
 
 @role_required('USER')
 def transaction_detail(request, pk):
-    t = get_object_or_404(Transaction.objects.select_related('person', 'status'),
-                          pk=pk, person__user=request.user)
+    t = get_object_or_404(
+        Transaction.objects.select_related('person', 'status').prefetch_related('repayments'),
+        pk=pk,
+        person__user=request.user,
+    )
     t.refresh_status()
     return render(request, 'debts/transaction_detail.html', {'transaction': t})
 
@@ -90,16 +105,25 @@ def transaction_detail(request, pk):
 @role_required('USER')
 def transaction_edit(request, pk):
     t = get_object_or_404(Transaction, pk=pk, person__user=request.user)
-    paid = t.amount_paid  # computed before the form changes the instance
     form = TransactionForm(request.POST or None, instance=t, user=request.user)
     if request.method == 'POST':
         if form.is_valid():
-            t = form.save(commit=False)
-            t.remaining_balance = t.principal_amount - paid  # BR-14
-            t.update_status()
-            t.save()
-            messages.success(request, 'Transaction updated.')
-            return redirect('transaction_detail', pk=t.pk)
+            with db_tx.atomic():
+                locked = Transaction.objects.select_for_update().get(pk=t.pk)
+                paid = locked.repayments.aggregate(total=Sum('amount_paid'))['total'] or Decimal('0.00')
+                new_principal = form.cleaned_data['principal_amount']
+                new_direction = form.cleaned_data['direction']
+                if new_principal < paid:
+                    form.add_error('principal_amount', f'The amount cannot be lower than the ₱{paid} already repaid.')
+                elif paid > 0 and new_direction != locked.direction:
+                    form.add_error('direction', 'The direction cannot be changed after a repayment has been recorded.')
+                else:
+                    updated = form.save(commit=False)
+                    updated.remaining_balance = new_principal - paid  # BR-14
+                    updated.update_status()
+                    updated.save()
+                    messages.success(request, 'Transaction updated.')
+                    return redirect('transaction_detail', pk=updated.pk)
         messages.error(request, 'Please fix the errors below.')
     return render(request, 'debts/transaction_form.html', {'form': form, 'title': 'Edit Transaction'})
 

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction as db_tx
 from django.utils import timezone
 
 
@@ -47,7 +47,10 @@ class Transaction(models.Model):
         max_digits=12, decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('999999.99'))],
     )
-    remaining_balance = models.DecimalField(max_digits=12, decimal_places=2)
+    remaining_balance = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.00')), MaxValueValidator(Decimal('999999.99'))],
+    )
     transaction_date = models.DateField()
     due_date = models.DateField()
     purpose = models.CharField(max_length=150, blank=True)
@@ -57,6 +60,20 @@ class Transaction(models.Model):
 
     class Meta:
         ordering = ['-transaction_date', '-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(principal_amount__gt=Decimal('0.00')),
+                name='tx_principal_gt_zero',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(remaining_balance__gte=Decimal('0.00')),
+                name='tx_remaining_gte_zero',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(due_date__gte=models.F('transaction_date')),
+                name='tx_due_gte_tx_date',
+            ),
+        ]
 
     @property
     def amount_paid(self):
@@ -88,8 +105,18 @@ class Transaction(models.Model):
 
 
 def refresh_statuses(queryset):
+    """Recalculates statuses for a queryset in a single atomic batch and returns the updated count."""
+    status_map = {s.status_name: s for s in DebtStatus.objects.all()}
+    to_update = []
     for t in queryset.select_related('status'):
-        t.refresh_status()
+        new_status = status_map[t.compute_status_name()]
+        if t.status_id != new_status.id:
+            t.status = new_status
+            to_update.append(t)
+    if to_update:
+        with db_tx.atomic():
+            Transaction.objects.bulk_update(to_update, ['status'])
+    return len(to_update)
 
 
         
@@ -102,7 +129,7 @@ class Repayment(models.Model):
     transaction = models.ForeignKey(Transaction, on_delete=models.CASCADE, related_name='repayments')  # BR-29
     amount_paid = models.DecimalField(
         max_digits=12, decimal_places=2,
-        validators=[MinValueValidator(Decimal('0.01'))],
+        validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('999999.99'))],
     )
     payment_date = models.DateField()
     payment_type = models.CharField(max_length=7, choices=TYPE_CHOICES)
@@ -111,6 +138,12 @@ class Repayment(models.Model):
 
     class Meta:
         ordering = ['-payment_date', '-recorded_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_paid__gt=Decimal('0.00')),
+                name='repayment_amount_gt_zero',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.amount_paid} on {self.payment_date}'

@@ -35,6 +35,12 @@ class SingilLoginView(auth_views.LoginView):
         return super().form_invalid(form)
 
 
+class SingilLogoutView(auth_views.LogoutView):
+    def post(self, request, *args, **kwargs):
+        messages.success(request, 'You have been logged out.')
+        return super().post(request, *args, **kwargs)
+
+
 @login_required
 def dashboard(request):
     """Sends each user to the dashboard for their role."""

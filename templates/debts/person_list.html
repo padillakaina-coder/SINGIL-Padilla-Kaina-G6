@@ -1,26 +1,36 @@
 {% extends 'base.html' %}
 {% block content %}
-<h2>People</h2>
-<form method="post">{% csrf_token %}
-  {% for field in form %}
-    <label>{{ field.label }}</label>{{ field }}{{ field.errors }}
-  {% endfor %}
-  <button type="submit">Add person</button>
-</form>
-<h3>Your people</h3>
-<table>
-  <tr><th>Name</th><th>Relationship</th><th>Contact</th><th></th></tr>
-  {% for p in people %}
-  <tr>
-    <td>{{ p.person_name }}</td>
-    <td>{{ p.relationship|default:"—" }}</td>
-    <td>{{ p.contact_info|default:"—" }}</td>
-    <td>
-      <form method="post" action="{% url 'person_delete' p.pk %}" onsubmit="return confirm('Delete this person?');">
-        {% csrf_token %}<button>Delete</button>
-      </form>
-    </td>
-  </tr>
-  {% empty %}<tr><td colspan="4">No people yet. Add one above.</td></tr>{% endfor %}
-</table>
+<div class="card">
+  <h2>People</h2>
+  <p class="subtitle">Add friends, classmates, family members, or coworkers involved in your transactions.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {{ field.errors }}
+    {% endfor %}
+    <button type="submit">Add person</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Your people</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Name</th><th>Relationship</th><th>Contact</th><th>Actions</th></tr>
+      {% for p in people %}
+      <tr>
+        <td style="font-weight:600;">{{ p.person_name }}</td>
+        <td>{{ p.relationship|default:"—" }}</td>
+        <td>{{ p.contact_info|default:"—" }}</td>
+        <td>
+          <a href="{% url 'person_edit' p.pk %}">Edit</a> &middot;
+          <a href="{% url 'person_delete' p.pk %}" style="color:#DC2626;">Delete</a>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="4" style="color:var(--muted);">No people yet. Add one above.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
 {% endblock %}

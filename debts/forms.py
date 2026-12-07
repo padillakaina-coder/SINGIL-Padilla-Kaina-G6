@@ -1,4 +1,7 @@
+from decimal import Decimal
+
 from django import forms
+from django.db.models import Sum
 from django.utils import timezone
 
 from .models import Person, Transaction, Repayment
@@ -14,9 +17,17 @@ class PersonForm(forms.ModelForm):
 
     def clean_person_name(self):  # BR-06
         name = self.cleaned_data['person_name'].strip()
-        if Person.objects.filter(user=self.user, person_name__iexact=name).exists():
+        if not name:
+            raise forms.ValidationError('Person name cannot be blank.')
+        qs = Person.objects.filter(user=self.user, person_name__iexact=name)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
             raise forms.ValidationError('You already have a person with this name.')
         return name
+
+    def clean_contact_info(self):
+        return self.cleaned_data.get('contact_info', '').strip()
 
 
 class TransactionForm(forms.ModelForm):
@@ -48,14 +59,30 @@ class TransactionForm(forms.ModelForm):
             self.add_error('due_date', 'The due date must be on or after the transaction date.')
 
         if self.instance.pk:  # editing an existing transaction
-            paid = self.instance.amount_paid
+            paid = self.instance.repayments.aggregate(total=Sum('amount_paid'))['total'] or Decimal('0.00')
             if amount is not None and amount < paid:  # BR-17
                 self.add_error('principal_amount',
                                f'The amount cannot be lower than the ₱{paid} already repaid.')
             if paid > 0 and direction and direction != self.instance.direction:  # BR-07
                 self.add_error('direction',
                                'The direction cannot be changed after a repayment has been recorded.')
+            earliest_payment = (
+                self.instance.repayments.order_by('payment_date')
+                .values_list('payment_date', flat=True)
+                .first()
+            )
+            if tdate and earliest_payment and tdate > earliest_payment:  # BR-13 consistency
+                self.add_error(
+                    'transaction_date',
+                    f'The transaction date cannot be later than an existing repayment date ({earliest_payment:%b %d, %Y}).',
+                )
         return data
+
+    def clean_purpose(self):
+        return self.cleaned_data.get('purpose', '').strip()
+
+    def clean_notes(self):
+        return self.cleaned_data.get('notes', '').strip()
     
 class RepaymentForm(forms.ModelForm):
     class Meta:
@@ -86,3 +113,6 @@ class RepaymentForm(forms.ModelForm):
             if pdate > timezone.localdate():
                 self.add_error('payment_date', 'The payment date cannot be later than today.')
         return data
+
+    def clean_notes(self):
+        return self.cleaned_data.get('notes', '').strip()

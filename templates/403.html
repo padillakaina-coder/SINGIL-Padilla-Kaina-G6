@@ -1,14 +1,16 @@
 {% extends 'base.html' %}
 {% block content %}
-<h2>403 — Access Denied</h2>
-<div class="msg error">
-  You do not have permission to access this page.
+<div class="card">
+  <h2>403 — Access Denied</h2>
+  <div class="msg error">
+    You do not have permission to access this page.
+  </div>
+  <div class="actions">
+    {% if user.is_authenticated %}
+      <a class="btn btn-primary" href="{% url 'dashboard' %}">Return to Dashboard</a>
+    {% else %}
+      <a class="btn btn-primary" href="{% url 'login' %}">Go to Login</a>
+    {% endif %}
+  </div>
 </div>
-<p>
-  {% if user.is_authenticated %}
-    <a href="{% url 'dashboard' %}">Return to Dashboard</a>
-  {% else %}
-    <a href="{% url 'login' %}">Go to Login</a>
-  {% endif %}
-</p>
 {% endblock %}

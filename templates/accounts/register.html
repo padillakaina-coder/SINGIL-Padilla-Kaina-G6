@@ -1,11 +1,23 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block content %}
-<h2>Create an account</h2>
-<form method="post">{% csrf_token %}
-  {% for field in form %}
-    <label>{{ field.label }}</label>{{ field }}{{ field.errors }}
-  {% endfor %}
-  <button type="submit">Register</button>
-</form>
-<p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+<div class="card auth-card">
+  <div class="auth-logo">
+    <img src="{% static 'images/singil-logo-horizontal.svg' %}" alt="SINGIL">
+  </div>
+  <h2>Create an account</h2>
+  <p class="subtitle">Start recording informal borrowing and lending with ease.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {{ field.errors }}
+    {% endfor %}
+    <button type="submit" style="width:100%;">Register</button>
+  </form>
+  <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--muted);">
+    Already have an account? <a href="{% url 'login' %}">Log in</a>
+  </p>
+</div>
 {% endblock %}

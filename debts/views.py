@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.db import transaction as db_tx
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.decorators import role_required
@@ -23,15 +24,37 @@ def person_list(request):
 
 
 @role_required('USER')
+def person_edit(request, pk):
+    person = get_object_or_404(Person, pk=pk, user=request.user)
+    form = PersonForm(request.POST or None, instance=person, user=request.user)
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'{person.person_name} was updated.')
+            return redirect('person_list')
+        messages.error(request, 'Please fix the errors below.')
+    return render(request, 'debts/person_form.html', {'form': form, 'person': person})
+
+
+@role_required('USER')
 def person_delete(request, pk):
     person = get_object_or_404(Person, pk=pk, user=request.user)
+    has_transactions = person.transactions.exists()
     if request.method == 'POST':
-        if person.transactions.exists():  # BR-11
+        if has_transactions:  # BR-11
             messages.error(request, 'This person has transactions and cannot be deleted.')
-        else:
+            return redirect('person_list')
+        try:
+            name = person.person_name
             person.delete()
-            messages.success(request, 'Person deleted.')
-    return redirect('person_list')
+            messages.success(request, f'{name} was deleted.')
+        except ProtectedError:
+            messages.error(request, 'This person has transactions and cannot be deleted.')
+        return redirect('person_list')
+    return render(request, 'debts/person_confirm_delete.html', {
+        'person': person,
+        'has_transactions': has_transactions,
+    })
 
 
 @role_required('USER')

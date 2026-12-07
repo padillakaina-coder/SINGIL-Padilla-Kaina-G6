@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Delete this person?</h2>
+{% if has_transactions %}
+  <div class="msg error">
+    <strong>{{ person.person_name }}</strong> still has recorded transactions and cannot be deleted.
+  </div>
+  <p><a href="{% url 'person_list' %}">Back to People</a></p>
+{% else %}
+  <p>Are you sure you want to permanently delete <strong>{{ person.person_name }}</strong>?</p>
+  <form method="post">{% csrf_token %}
+    <button type="submit">Yes, delete</button>
+    <a href="{% url 'person_list' %}">Cancel</a>
+  </form>
+{% endif %}
+{% endblock %}

@@ -14,9 +14,17 @@ class PersonForm(forms.ModelForm):
 
     def clean_person_name(self):  # BR-06
         name = self.cleaned_data['person_name'].strip()
-        if Person.objects.filter(user=self.user, person_name__iexact=name).exists():
+        if not name:
+            raise forms.ValidationError('Person name cannot be blank.')
+        qs = Person.objects.filter(user=self.user, person_name__iexact=name)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
             raise forms.ValidationError('You already have a person with this name.')
         return name
+
+    def clean_contact_info(self):
+        return self.cleaned_data.get('contact_info', '').strip()
 
 
 class TransactionForm(forms.ModelForm):

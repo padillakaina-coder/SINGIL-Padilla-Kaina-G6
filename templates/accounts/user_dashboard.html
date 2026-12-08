@@ -1,52 +1,104 @@
 {% extends 'base.html' %}
+{% block title %}Dashboard — SINGIL{% endblock %}
 {% block content %}
-<div class="page-header">
+<section class="hero-banner">
   <div>
     <h2>Hello, {{ user.first_name }}!</h2>
-    <p class="subtitle" style="margin:2px 0 0;"><em>Baka Nakalimutan Mo? SINGIL Lang!</em></p>
+    <p>Baka Nakalimutan Mo? SINGIL Lang! Here is your borrowing and lending overview.</p>
   </div>
-  <div class="actions" style="margin:0;">
-    <a class="btn btn-primary" href="{% url 'transaction_create' %}">+ Add transaction</a>
-    <a class="btn btn-secondary" href="{% url 'person_list' %}">People</a>
+  <div class="actions actions-inline">
+    <a class="btn btn-hero" href="{% url 'transaction_create' %}">+ Add transaction</a>
+    <a class="btn btn-hero-ghost" href="{% url 'person_list' %}">Manage people ({{ people_count }})</a>
   </div>
-</div>
+</section>
 
 <div class="stats-grid">
   <div class="stat-card">
-    <div class="stat-label">Total Receivable</div>
-    <div class="stat-value">₱{{ total_receivable|floatformat:2 }}</div>
+    <div class="stat-head">
+      <span class="stat-label">Total Receivable</span>
+      <span class="stat-icon" aria-hidden="true">&uarr;</span>
+    </div>
+    <div class="stat-value">₱{{ total_receivable|floatformat:"2g" }}</div>
+    <div class="stat-meta">Money others owe you</div>
   </div>
   <div class="stat-card cyan">
-    <div class="stat-label">Total Owed</div>
-    <div class="stat-value">₱{{ total_owed|floatformat:2 }}</div>
+    <div class="stat-head">
+      <span class="stat-label">Total Owed</span>
+      <span class="stat-icon" aria-hidden="true">&darr;</span>
+    </div>
+    <div class="stat-value">₱{{ total_owed|floatformat:"2g" }}</div>
+    <div class="stat-meta">Money you owe others</div>
   </div>
   <div class="stat-card gold">
-    <div class="stat-label">Pending Transactions</div>
+    <div class="stat-head">
+      <span class="stat-label">Pending</span>
+      <span class="stat-icon" aria-hidden="true">&#9203;</span>
+    </div>
     <div class="stat-value">{{ pending_count }}</div>
+    <div class="stat-meta">{% if due_soon_count %}{{ due_soon_count }} due soon{% else %}Active pending records{% endif %}</div>
   </div>
   <div class="stat-card red">
-    <div class="stat-label">Overdue Transactions</div>
+    <div class="stat-head">
+      <span class="stat-label">Overdue</span>
+      <span class="stat-icon" aria-hidden="true">!</span>
+    </div>
     <div class="stat-value">{{ overdue_count }}</div>
+    <div class="stat-meta">{% if overdue_count %}Needs follow-up{% else %}All caught up{% endif %}</div>
   </div>
 </div>
 
 <div class="card">
-  <div class="page-header" style="margin-bottom:12px;">
-    <h3 style="margin:0;">Recent transactions</h3>
-    <a href="{% url 'transaction_list' %}" style="font-size:14px;font-weight:600;">View all &rarr;</a>
+  <div class="page-header" style="margin-bottom:14px;">
+    <div>
+      <h3>Recent transactions</h3>
+      <p class="subtitle" style="margin:2px 0 0;">Your five most recent borrowing and lending records.</p>
+    </div>
+    <a class="btn btn-secondary btn-sm" href="{% url 'transaction_list' %}">View all &rarr;</a>
   </div>
-  <div class="table-wrap">
-    <table>
-      <tr><th>Person</th><th>Type</th><th>Balance</th><th>Status</th></tr>
-      {% for t in recent %}
-      <tr>
-        <td><a href="{% url 'transaction_detail' t.pk %}" style="font-weight:600;">{{ t.person.person_name }}</a></td>
-        <td>{{ t.direction }}</td>
-        <td>₱{{ t.remaining_balance|floatformat:2 }}</td>
-        <td><span class="badge badge-{{ t.status.status_name|slugify }}">{{ t.status.status_name }}</span></td>
-      </tr>
-      {% empty %}<tr><td colspan="4" style="color:var(--muted);">No transactions yet.</td></tr>{% endfor %}
-    </table>
-  </div>
+  {% if recent %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Person</th>
+            <th>Type</th>
+            <th>Due Date</th>
+            <th>Remaining Balance</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in recent %}
+          <tr>
+            <td>
+              <a href="{% url 'transaction_detail' t.pk %}" class="person-cell">
+                <span class="avatar">{{ t.person.initials }}</span>
+                <span>{{ t.person.person_name }}</span>
+              </a>
+            </td>
+            <td>
+              {% if t.direction == 'LENT' %}
+                <span class="pill pill-lent">&uarr; Lent</span>
+              {% else %}
+                <span class="pill pill-borrowed">&darr; Borrowed</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ t.due_date|date:"M d, Y" }}</td>
+            <td class="num">₱{{ t.remaining_balance|floatformat:"2g" }}</td>
+            <td><span class="badge badge-{{ t.status.status_name|slugify }}">{{ t.status.status_name }}</span></td>
+            <td><a href="{% url 'transaction_detail' t.pk %}" class="btn btn-secondary btn-sm">Details</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>No transactions recorded yet</h4>
+      <p>Start by adding a person and recording your first borrowing or lending transaction.</p>
+      <a class="btn btn-primary" href="{% url 'transaction_create' %}">+ Record your first transaction</a>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}

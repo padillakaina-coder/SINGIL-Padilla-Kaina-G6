@@ -4,12 +4,17 @@ from django import forms
 from django.db.models import Sum
 from django.utils import timezone
 
-from .models import Person, Transaction, Repayment
+from .models import Person, Repayment, Transaction
+
 
 class PersonForm(forms.ModelForm):
     class Meta:
         model = Person
         fields = ('person_name', 'relationship', 'contact_info')
+        widgets = {
+            'person_name': forms.TextInput(attrs={'placeholder': 'e.g., Maria Santos'}),
+            'contact_info': forms.TextInput(attrs={'placeholder': 'Phone, Messenger, or email (optional)'}),
+        }
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -33,11 +38,28 @@ class PersonForm(forms.ModelForm):
 class TransactionForm(forms.ModelForm):
     class Meta:
         model = Transaction
-        fields = ('person', 'direction', 'principal_amount', 'transaction_date',
-                  'due_date', 'purpose', 'notes')
+        fields = (
+            'person',
+            'direction',
+            'principal_amount',
+            'transaction_date',
+            'due_date',
+            'purpose',
+            'notes',
+        )
         widgets = {
+            'principal_amount': forms.NumberInput(attrs={
+                'step': '0.01',
+                'min': '0.01',
+                'placeholder': '0.00',
+            }),
             'transaction_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
             'due_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'purpose': forms.TextInput(attrs={'placeholder': 'e.g., Lunch, groceries, tuition share'}),
+            'notes': forms.Textarea(attrs={
+                'rows': 3,
+                'placeholder': 'Optional reminders or payment terms...',
+            }),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -59,13 +81,20 @@ class TransactionForm(forms.ModelForm):
             self.add_error('due_date', 'The due date must be on or after the transaction date.')
 
         if self.instance.pk:  # editing an existing transaction
-            paid = self.instance.repayments.aggregate(total=Sum('amount_paid'))['total'] or Decimal('0.00')
+            paid = (
+                self.instance.repayments.aggregate(total=Sum('amount_paid'))['total']
+                or Decimal('0.00')
+            )
             if amount is not None and amount < paid:  # BR-17
-                self.add_error('principal_amount',
-                               f'The amount cannot be lower than the ₱{paid} already repaid.')
+                self.add_error(
+                    'principal_amount',
+                    f'The amount cannot be lower than the ₱{paid} already repaid.',
+                )
             if paid > 0 and direction and direction != self.instance.direction:  # BR-07
-                self.add_error('direction',
-                               'The direction cannot be changed after a repayment has been recorded.')
+                self.add_error(
+                    'direction',
+                    'The direction cannot be changed after a repayment has been recorded.',
+                )
             earliest_payment = (
                 self.instance.repayments.order_by('payment_date')
                 .values_list('payment_date', flat=True)
@@ -83,33 +112,50 @@ class TransactionForm(forms.ModelForm):
 
     def clean_notes(self):
         return self.cleaned_data.get('notes', '').strip()
-    
+
+
 class RepaymentForm(forms.ModelForm):
     class Meta:
         model = Repayment
         fields = ('amount_paid', 'payment_date', 'notes')
         widgets = {
+            'amount_paid': forms.NumberInput(attrs={
+                'step': '0.01',
+                'min': '0.01',
+                'placeholder': '0.00',
+            }),
             'payment_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'notes': forms.Textarea(attrs={
+                'rows': 3,
+                'placeholder': 'e.g., GCash transfer, cash in person (optional)',
+            }),
         }
 
     def __init__(self, *args, transaction=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.transaction = transaction
+        if transaction is not None:
+            self.fields['amount_paid'].widget.attrs['max'] = str(transaction.remaining_balance)
 
     def clean(self):
         data = super().clean()
         amount = data.get('amount_paid')
         pdate = data.get('payment_date')
-        t = self.transaction
+        tx = self.transaction
 
-        if t.remaining_balance <= 0:  # BR-16
+        if tx.remaining_balance <= 0:  # BR-16
             raise forms.ValidationError('This transaction is already fully paid.')
-        if amount is not None and amount > t.remaining_balance:  # BR-12
-            self.add_error('amount_paid',
-                           f'The payment cannot be more than the remaining balance of ₱{t.remaining_balance}.')
+        if amount is not None and amount > tx.remaining_balance:  # BR-12
+            self.add_error(
+                'amount_paid',
+                f'The payment cannot be more than the remaining balance of ₱{tx.remaining_balance}.',
+            )
         if pdate:
-            if pdate < t.transaction_date:  # BR-13
-                self.add_error('payment_date', 'The payment date cannot be earlier than the transaction date.')
+            if pdate < tx.transaction_date:  # BR-13
+                self.add_error(
+                    'payment_date',
+                    'The payment date cannot be earlier than the transaction date.',
+                )
             if pdate > timezone.localdate():
                 self.add_error('payment_date', 'The payment date cannot be later than today.')
         return data

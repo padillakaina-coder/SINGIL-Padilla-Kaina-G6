@@ -1,25 +1,85 @@
 {% extends 'base.html' %}
+{% block title %}My Transactions — SINGIL{% endblock %}
 {% block content %}
 <div class="card">
   <div class="page-header">
-    <h2>My Transactions</h2>
+    <div>
+      <h2>My Transactions</h2>
+      <p class="subtitle">Showing {{ transactions|length }} of {{ total_count }} transaction{{ total_count|pluralize }}.</p>
+    </div>
     <a class="btn btn-primary" href="{% url 'transaction_create' %}">+ Add transaction</a>
   </div>
-  <div class="table-wrap">
-    <table>
-      <tr><th>Person</th><th>Type</th><th>Principal</th><th>Balance</th><th>Due</th><th>Status</th><th></th></tr>
-      {% for t in transactions %}
-      <tr>
-        <td style="font-weight:600;">{{ t.person.person_name }}</td>
-        <td>{{ t.direction }}</td>
-        <td>₱{{ t.principal_amount|floatformat:2 }}</td>
-        <td>₱{{ t.remaining_balance|floatformat:2 }}</td>
-        <td>{{ t.due_date|date:"M d, Y" }}</td>
-        <td><span class="badge badge-{{ t.status.status_name|slugify }}">{{ t.status.status_name }}</span></td>
-        <td><a href="{% url 'transaction_detail' t.pk %}" style="font-weight:600;">View</a></td>
-      </tr>
-      {% empty %}<tr><td colspan="7" style="color:var(--muted);">No transactions yet.</td></tr>{% endfor %}
-    </table>
+
+  {% if total_count %}
+  <div class="filter-bar">
+    <div class="filter-group">
+      <span class="filter-label">Type</span>
+      <a href="{% url 'transaction_list' %}{% if status_filter %}?status={{ status_filter|urlencode }}{% endif %}" class="filter-chip {% if not direction_filter %}active{% endif %}">All</a>
+      <a href="{% url 'transaction_list' %}?direction=LENT{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}" class="filter-chip {% if direction_filter == 'LENT' %}active{% endif %}">Lent</a>
+      <a href="{% url 'transaction_list' %}?direction=BORROWED{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}" class="filter-chip {% if direction_filter == 'BORROWED' %}active{% endif %}">Borrowed</a>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Status</span>
+      <a href="{% url 'transaction_list' %}{% if direction_filter %}?direction={{ direction_filter }}{% endif %}" class="filter-chip {% if not status_filter %}active{% endif %}">All</a>
+      {% for status_name in status_choices %}
+        <a href="{% url 'transaction_list' %}?status={{ status_name|urlencode }}{% if direction_filter %}&direction={{ direction_filter }}{% endif %}" class="filter-chip {% if status_filter == status_name %}active{% endif %}">{{ status_name }}</a>
+      {% endfor %}
+    </div>
   </div>
+  {% endif %}
+
+  {% if transactions %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Person</th>
+            <th>Type</th>
+            <th>Principal</th>
+            <th>Remaining</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr>
+            <td>
+              <a href="{% url 'transaction_detail' t.pk %}" class="person-cell">
+                <span class="avatar">{{ t.person.initials }}</span>
+                <span>{{ t.person.person_name }}</span>
+              </a>
+            </td>
+            <td>
+              {% if t.direction == 'LENT' %}
+                <span class="pill pill-lent">&uarr; Lent</span>
+              {% else %}
+                <span class="pill pill-borrowed">&darr; Borrowed</span>
+              {% endif %}
+            </td>
+            <td class="num text-muted">₱{{ t.principal_amount|floatformat:"2g" }}</td>
+            <td class="num">₱{{ t.remaining_balance|floatformat:"2g" }}</td>
+            <td class="text-muted">{{ t.due_date|date:"M d, Y" }}</td>
+            <td><span class="badge badge-{{ t.status.status_name|slugify }}">{{ t.status.status_name }}</span></td>
+            <td><a href="{% url 'transaction_detail' t.pk %}" class="btn btn-secondary btn-sm">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      {% if direction_filter or status_filter %}
+        <h4>No matching transactions</h4>
+        <p>Try clearing your filters to see all recorded transactions.</p>
+        <a class="btn btn-secondary" href="{% url 'transaction_list' %}">Clear filters</a>
+      {% else %}
+        <h4>No transactions yet</h4>
+        <p>Record money you lent or borrowed to start tracking balances and due dates.</p>
+        <a class="btn btn-primary" href="{% url 'transaction_create' %}">+ Add transaction</a>
+      {% endif %}
+    </div>
+  {% endif %}
 </div>
 {% endblock %}

@@ -1,11 +1,13 @@
 {% extends 'base.html' %}
+{% block title %}403 — Access Denied — SINGIL{% endblock %}
 {% block content %}
-<div class="card">
+<div class="card error-card">
+  <span class="error-code">ERROR 403</span>
   <h2>403 — Access Denied</h2>
-  <div class="msg error">
+  <p class="subtitle" style="margin:6px 0 22px;">
     You do not have permission to access this page.
-  </div>
-  <div class="actions">
+  </p>
+  <div class="actions" style="justify-content:center;">
     {% if user.is_authenticated %}
       <a class="btn btn-primary" href="{% url 'dashboard' %}">Return to Dashboard</a>
     {% else %}

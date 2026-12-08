@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% block title %}Delete Person — SINGIL{% endblock %}
 {% block content %}
-<div class="card" style="max-width:560px;margin:0 auto;">
+<div class="card card-narrow">
   <h2>Delete this person?</h2>
   {% if has_transactions %}
     <div class="msg error">
@@ -10,7 +11,7 @@
       <a class="btn btn-secondary" href="{% url 'person_list' %}">Back to People</a>
     </div>
   {% else %}
-    <p>Are you sure you want to permanently delete <strong>{{ person.person_name }}</strong>?</p>
+    <p class="text-muted">Are you sure you want to permanently delete <strong style="color:var(--ink);">{{ person.person_name }}</strong>? This action cannot be undone.</p>
     <form method="post">{% csrf_token %}
       <div class="actions">
         <button type="submit" class="btn-danger">Yes, delete</button>

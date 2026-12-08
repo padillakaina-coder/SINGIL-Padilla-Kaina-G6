@@ -1,45 +1,121 @@
 {% extends 'base.html' %}
+{% block title %}Transaction with {{ transaction.person.person_name }} — SINGIL{% endblock %}
 {% block content %}
 <div class="card">
   <div class="page-header">
-    <h2>Transaction Details</h2>
-    <span class="badge badge-{{ transaction.status.status_name|slugify }}">{{ transaction.status.status_name }}</span>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="avatar avatar-lg">{{ transaction.person.initials }}</span>
+      <div>
+        <h2>{{ transaction.person.person_name }}</h2>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap;">
+          {% if transaction.direction == 'LENT' %}
+            <span class="pill pill-lent">&uarr; {{ transaction.get_direction_display }}</span>
+          {% else %}
+            <span class="pill pill-borrowed">&darr; {{ transaction.get_direction_display }}</span>
+          {% endif %}
+          <span class="badge badge-{{ transaction.status.status_name|slugify }}">{{ transaction.status.status_name }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="actions actions-inline">
+      {% if transaction.remaining_balance > 0 %}
+        <a class="btn btn-primary" href="{% url 'repayment_create' transaction.pk %}">+ Record repayment</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="{% url 'transaction_list' %}">&larr; All transactions</a>
+    </div>
   </div>
+
+  <div class="summary-strip">
+    <div class="summary-box">
+      <strong>Principal Amount</strong>
+      <div class="amount">₱{{ transaction.principal_amount|floatformat:"2g" }}</div>
+    </div>
+    <div class="summary-box">
+      <strong>Paid So Far</strong>
+      <div class="amount">₱{{ transaction.amount_paid|floatformat:"2g" }}</div>
+    </div>
+    <div class="summary-box highlight">
+      <strong>Remaining Balance</strong>
+      <div class="amount">₱{{ transaction.remaining_balance|floatformat:"2g" }}</div>
+    </div>
+  </div>
+
+  <div class="progress-block">
+    <div class="progress-meta">
+      <span>Repayment progress</span>
+      <span>{{ transaction.repayment_progress_pct }}% paid</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width: {{ transaction.repayment_progress_pct }}%;"></div>
+    </div>
+  </div>
+
   <div class="detail-grid">
-    <div class="detail-item"><strong>Person</strong><span>{{ transaction.person.person_name }}</span></div>
-    <div class="detail-item"><strong>Type</strong><span>{{ transaction.get_direction_display }}</span></div>
-    <div class="detail-item"><strong>Principal</strong><span>₱{{ transaction.principal_amount|floatformat:2 }}</span></div>
-    <div class="detail-item"><strong>Paid so far</strong><span>₱{{ transaction.amount_paid|floatformat:2 }}</span></div>
-    <div class="detail-item"><strong>Remaining balance</strong><span>₱{{ transaction.remaining_balance|floatformat:2 }}</span></div>
-    <div class="detail-item"><strong>Transaction date</strong><span>{{ transaction.transaction_date|date:"M d, Y" }}</span></div>
-    <div class="detail-item"><strong>Due date</strong><span>{{ transaction.due_date|date:"M d, Y" }}</span></div>
-    <div class="detail-item"><strong>Purpose</strong><span>{{ transaction.purpose|default:"—" }}</span></div>
-    <div class="detail-item"><strong>Notes</strong><span>{{ transaction.notes|default:"—" }}</span></div>
+    <div class="detail-item">
+      <strong>Transaction Date</strong>
+      <span>{{ transaction.transaction_date|date:"M d, Y" }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Due Date</strong>
+      <span>{{ transaction.due_date|date:"M d, Y" }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Purpose</strong>
+      <span>{{ transaction.purpose|default:"—" }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Notes</strong>
+      <span>{{ transaction.notes|default:"—" }}</span>
+    </div>
   </div>
+
   <div class="actions">
-    {% if transaction.remaining_balance > 0 %}
-      <a class="btn btn-primary" href="{% url 'repayment_create' transaction.pk %}">Record repayment</a>
-    {% endif %}
-    <a class="btn btn-secondary" href="{% url 'transaction_edit' transaction.pk %}">Edit</a>
+    <a class="btn btn-secondary" href="{% url 'transaction_edit' transaction.pk %}">Edit transaction</a>
     <a class="btn btn-danger" href="{% url 'transaction_delete' transaction.pk %}">Delete</a>
-    <a class="btn btn-secondary" href="{% url 'transaction_list' %}">Back to list</a>
   </div>
 </div>
 
 <div class="card">
-  <h3>Repayment history</h3>
-  <div class="table-wrap">
-    <table>
-      <tr><th>Date</th><th>Amount</th><th>Type</th><th>Notes</th></tr>
-      {% for r in transaction.repayments.all %}
-      <tr>
-        <td>{{ r.payment_date|date:"M d, Y" }}</td>
-        <td style="font-weight:600;">₱{{ r.amount_paid|floatformat:2 }}</td>
-        <td>{{ r.get_payment_type_display }}</td>
-        <td>{{ r.notes|default:"—" }}</td>
-      </tr>
-      {% empty %}<tr><td colspan="4" style="color:var(--muted);">No repayments yet.</td></tr>{% endfor %}
-    </table>
+  <div class="page-header" style="margin-bottom:14px;">
+    <h3>Repayment history</h3>
+    {% if transaction.remaining_balance > 0 %}
+      <a class="btn btn-secondary btn-sm" href="{% url 'repayment_create' transaction.pk %}">+ Add payment</a>
+    {% endif %}
   </div>
+  {% if transaction.repayments.all %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Payment Date</th>
+            <th>Amount Paid</th>
+            <th>Type</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in transaction.repayments.all %}
+          <tr>
+            <td>{{ r.payment_date|date:"M d, Y" }}</td>
+            <td class="num">₱{{ r.amount_paid|floatformat:"2g" }}</td>
+            <td>
+              {% if r.payment_type == 'FULL' %}
+                <span class="badge badge-paid">Full</span>
+              {% else %}
+                <span class="badge badge-partially-paid">Partial</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ r.notes|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>No repayments recorded yet</h4>
+      <p>Partial or full payments will appear here as you record them.</p>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}

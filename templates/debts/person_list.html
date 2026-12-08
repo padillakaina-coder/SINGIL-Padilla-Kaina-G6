@@ -1,36 +1,81 @@
 {% extends 'base.html' %}
+{% block title %}People — SINGIL{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>People</h2>
-  <p class="subtitle">Add friends, classmates, family members, or coworkers involved in your transactions.</p>
-  <form method="post">{% csrf_token %}
-    {{ form.non_field_errors }}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {{ field.errors }}
-    {% endfor %}
-    <button type="submit">Add person</button>
-  </form>
+<div class="page-header">
+  <div>
+    <h2>People</h2>
+    <p class="subtitle">Keep track of friends, family, classmates, or coworkers you transact with.</p>
+  </div>
 </div>
 
-<div class="card">
-  <h3>Your people</h3>
-  <div class="table-wrap">
-    <table>
-      <tr><th>Name</th><th>Relationship</th><th>Contact</th><th>Actions</th></tr>
-      {% for p in people %}
-      <tr>
-        <td style="font-weight:600;">{{ p.person_name }}</td>
-        <td>{{ p.relationship|default:"—" }}</td>
-        <td>{{ p.contact_info|default:"—" }}</td>
-        <td>
-          <a href="{% url 'person_edit' p.pk %}">Edit</a> &middot;
-          <a href="{% url 'person_delete' p.pk %}" style="color:#DC2626;">Delete</a>
-        </td>
-      </tr>
-      {% empty %}<tr><td colspan="4" style="color:var(--muted);">No people yet. Add one above.</td></tr>{% endfor %}
-    </table>
+<div class="split-layout">
+  <div class="card">
+    <h3>Add a person</h3>
+    <p class="subtitle" style="margin:-4px 0 16px;">Add someone before recording a transaction with them.</p>
+    <form method="post">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn-block">+ Add person</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="page-header" style="margin-bottom:14px;">
+      <h3>Your people ({{ people|length }})</h3>
+    </div>
+    {% if people %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Relationship</th>
+              <th>Contact</th>
+              <th>Records</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in people %}
+            <tr>
+              <td>
+                <span class="person-cell">
+                  <span class="avatar">{{ p.initials }}</span>
+                  <span>{{ p.person_name }}</span>
+                </span>
+              </td>
+              <td>
+                {% if p.relationship %}
+                  <span class="pill pill-neutral">{{ p.relationship }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="text-muted">{{ p.contact_info|default:"—" }}</td>
+              <td class="num text-muted">{{ p.transaction_count }}</td>
+              <td>
+                <div class="actions actions-inline" style="gap:6px;">
+                  <a href="{% url 'person_edit' p.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                  <a href="{% url 'person_delete' p.pk %}" class="btn btn-secondary btn-sm text-danger">Delete</a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h4>No people added yet</h4>
+        <p>Use the form on the left to add your first contact.</p>
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

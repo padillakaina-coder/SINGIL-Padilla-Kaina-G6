@@ -1,15 +1,34 @@
 {% extends 'base.html' %}
+{% block title %}My Profile — SINGIL{% endblock %}
 {% block content %}
-<div class="card">
+<div class="card card-narrow">
   <div class="page-header">
-    <h2>My Profile</h2>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span class="avatar avatar-lg">{{ user.initials }}</span>
+      <div>
+        <h2>{{ user.first_name }} {{ user.last_name }}</h2>
+        <span class="pill pill-lent">{{ user.get_role_display }}</span>
+      </div>
+    </div>
     <a class="btn btn-primary" href="{% url 'profile_edit' %}">Edit profile</a>
   </div>
   <div class="detail-grid">
-    <div class="detail-item"><strong>Name</strong><span>{{ user.first_name }} {{ user.last_name }}</span></div>
-    <div class="detail-item"><strong>Email</strong><span>{{ user.email }}</span></div>
-    <div class="detail-item"><strong>Contact number</strong><span>{{ user.contact_number|default:"—" }}</span></div>
-    <div class="detail-item"><strong>Role</strong><span>{{ user.get_role_display }}</span></div>
+    <div class="detail-item">
+      <strong>First Name</strong>
+      <span>{{ user.first_name }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Last Name</strong>
+      <span>{{ user.last_name }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Email Address</strong>
+      <span>{{ user.email }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Contact Number</strong>
+      <span>{{ user.contact_number|default:"—" }}</span>
+    </div>
   </div>
 </div>
 {% endblock %}

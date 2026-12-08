@@ -1,4 +1,3 @@
-
 from datetime import timedelta
 from decimal import Decimal
 
@@ -9,9 +8,16 @@ from django.utils import timezone
 
 
 class Person(models.Model):
-    RELATIONSHIPS = [(r, r) for r in ('Friend', 'Family', 'Coworker', 'Classmate', 'Roommate', 'Other')]
+    RELATIONSHIPS = [
+        (r, r)
+        for r in ('Friend', 'Family', 'Coworker', 'Classmate', 'Roommate', 'Other')
+    ]
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='persons')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='persons',
+    )
     person_name = models.CharField(max_length=100)
     relationship = models.CharField(max_length=20, choices=RELATIONSHIPS, blank=True)
     contact_info = models.CharField(max_length=100, blank=True)
@@ -20,8 +26,18 @@ class Person(models.Model):
     class Meta:
         ordering = ['person_name']
         constraints = [
-            models.UniqueConstraint(fields=['user', 'person_name'], name='unique_person_per_user'),
+            models.UniqueConstraint(
+                fields=['user', 'person_name'],
+                name='unique_person_per_user',
+            ),
         ]
+
+    @property
+    def initials(self):
+        parts = [p for p in self.person_name.strip().split() if p]
+        if len(parts) >= 2:
+            return (parts[0][0] + parts[-1][0]).upper()
+        return self.person_name[:2].upper()
 
     def __str__(self):
         return self.person_name
@@ -38,17 +54,30 @@ class DebtStatus(models.Model):
 class Transaction(models.Model):
     LENT = 'LENT'
     BORROWED = 'BORROWED'
-    DIRECTION_CHOICES = [(LENT, 'Lent (they owe me)'), (BORROWED, 'Borrowed (I owe them)')]
+    DIRECTION_CHOICES = [
+        (LENT, 'Lent (they owe me)'),
+        (BORROWED, 'Borrowed (I owe them)'),
+    ]
 
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name='transactions')  # BR-11
-    status = models.ForeignKey(DebtStatus, on_delete=models.PROTECT, related_name='transactions')
+    person = models.ForeignKey(
+        Person,
+        on_delete=models.PROTECT,
+        related_name='transactions',
+    )  # BR-11
+    status = models.ForeignKey(
+        DebtStatus,
+        on_delete=models.PROTECT,
+        related_name='transactions',
+    )
     direction = models.CharField(max_length=8, choices=DIRECTION_CHOICES)
     principal_amount = models.DecimalField(
-        max_digits=12, decimal_places=2,
+        max_digits=12,
+        decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('999999.99'))],
     )
     remaining_balance = models.DecimalField(
-        max_digits=12, decimal_places=2,
+        max_digits=12,
+        decimal_places=2,
         validators=[MinValueValidator(Decimal('0.00')), MaxValueValidator(Decimal('999999.99'))],
     )
     transaction_date = models.DateField()
@@ -79,6 +108,13 @@ class Transaction(models.Model):
     def amount_paid(self):
         return self.principal_amount - self.remaining_balance
 
+    @property
+    def repayment_progress_pct(self):
+        if not self.principal_amount:
+            return 0
+        pct = int((self.amount_paid / self.principal_amount) * 100)
+        return max(0, min(100, pct))
+
     def compute_status_name(self):
         """BR-19 to BR-24, in priority order."""
         today = timezone.localdate()
@@ -93,42 +129,48 @@ class Transaction(models.Model):
         return 'Pending'
 
     def update_status(self):
-        """Sets self.status from the rules. Does not save."""
+        """Sets self.status from the rules without saving."""
         self.status = DebtStatus.objects.get(status_name=self.compute_status_name())
 
     def refresh_status(self):
-        """Recomputes the status and saves only if it changed."""
-        old = self.status_id
+        """Recomputes status and saves only if it changed."""
+        old_status_id = self.status_id
         self.update_status()
-        if self.status_id != old:
+        if self.status_id != old_status_id:
             self.save(update_fields=['status'])
+
+    def __str__(self):
+        return f'{self.person.person_name} — {self.direction} ₱{self.principal_amount}'
 
 
 def refresh_statuses(queryset):
-    """Recalculates statuses for a queryset in a single atomic batch and returns the updated count."""
+    """Recalculates statuses for a queryset in one atomic batch and returns the updated count."""
     status_map = {s.status_name: s for s in DebtStatus.objects.all()}
     to_update = []
-    for t in queryset.select_related('status'):
-        new_status = status_map[t.compute_status_name()]
-        if t.status_id != new_status.id:
-            t.status = new_status
-            to_update.append(t)
+    for tx in queryset.select_related('status'):
+        new_status = status_map[tx.compute_status_name()]
+        if tx.status_id != new_status.id:
+            tx.status = new_status
+            to_update.append(tx)
     if to_update:
         with db_tx.atomic():
             Transaction.objects.bulk_update(to_update, ['status'])
     return len(to_update)
 
 
-        
-
 class Repayment(models.Model):
     FULL = 'FULL'
     PARTIAL = 'PARTIAL'
     TYPE_CHOICES = [(FULL, 'Full'), (PARTIAL, 'Partial')]
 
-    transaction = models.ForeignKey(Transaction, on_delete=models.CASCADE, related_name='repayments')  # BR-29
+    transaction = models.ForeignKey(
+        Transaction,
+        on_delete=models.CASCADE,
+        related_name='repayments',
+    )  # BR-29
     amount_paid = models.DecimalField(
-        max_digits=12, decimal_places=2,
+        max_digits=12,
+        decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('999999.99'))],
     )
     payment_date = models.DateField()
@@ -146,7 +188,4 @@ class Repayment(models.Model):
         ]
 
     def __str__(self):
-        return f'{self.amount_paid} on {self.payment_date}'
-
-
-
+        return f'₱{self.amount_paid} on {self.payment_date}'

@@ -10,7 +10,10 @@
         <span class="pill pill-lent">{{ user.get_role_display }}</span>
       </div>
     </div>
-    <a class="btn btn-primary" href="{% url 'profile_edit' %}">Edit profile</a>
+    <div class="actions actions-inline">
+      <a class="btn btn-primary" href="{% url 'profile_edit' %}">Edit profile</a>
+      <a class="btn btn-secondary" href="{% url 'password_change' %}">Change password</a>
+    </div>
   </div>
   <div class="detail-grid">
     <div class="detail-item">

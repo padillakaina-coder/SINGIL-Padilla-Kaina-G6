@@ -193,18 +193,55 @@ if not DEBUG and not IS_TESTING and USE_HTTPS_COOKIES:
     X_FRAME_OPTIONS = 'DENY'
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# Email (Django 6.1 MAILERS API — uses SMTP when credentials are set, console in local DEBUG)
+_email_host = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
+_email_port = int(os.getenv('EMAIL_PORT', '587'))
+_email_user = os.getenv('EMAIL_HOST_USER', '').strip()
+_email_password = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
+_email_use_tls = os.getenv('EMAIL_USE_TLS', 'True').strip().lower() == 'true'
+DEFAULT_FROM_EMAIL = (
+    os.getenv('DEFAULT_FROM_EMAIL', '').strip()
+    or _email_user
+    or 'noreply@singil.app'
+)
 
-MAILERS = {
-    'default': {
-        'BACKEND': (
-            'django.core.mail.backends.console.EmailBackend'
-            if DEBUG
-            else 'django.core.mail.backends.smtp.EmailBackend'
-        ),
-    },
-}
+if IS_TESTING:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.locmem.EmailBackend',
+        },
+    }
+elif _email_user and _email_password:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': _email_host,
+                'port': _email_port,
+                'username': _email_user,
+                'password': _email_password,
+                'use_tls': _email_use_tls,
+                'timeout': 10,
+            },
+        },
+    }
+elif DEBUG:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': _email_host,
+                'port': _email_port,
+                'timeout': 10,
+            },
+        },
+    }
 
 AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'login'

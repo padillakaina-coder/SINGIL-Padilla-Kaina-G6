@@ -1,7 +1,9 @@
 from datetime import timedelta
 from decimal import Decimal
+import re
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -157,3 +159,45 @@ class StandardFeaturesTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context['total_receivable'], Decimal('750.00'))
         self.assertEqual(resp.context['total_owed'], 0)
+
+    def test_password_reset_flow(self):
+        get_resp = self.client.get(reverse('password_reset'))
+        self.assertEqual(get_resp.status_code, 200)
+
+        post_resp = self.client.post(reverse('password_reset'), {'email': self.user.email})
+        self.assertRedirects(post_resp, reverse('password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+
+        match = re.search(r'(/password-reset/confirm/[^\s]+)', mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        confirm_url = match.group(1)
+
+        # Follow token-to-session redirect, then submit new password
+        confirm_page = self.client.get(confirm_url, follow=True)
+        self.assertEqual(confirm_page.status_code, 200)
+        set_url = confirm_page.redirect_chain[-1][0]
+
+        done_resp = self.client.post(set_url, {
+            'new_password1': 'ResetStrongPass456!',
+            'new_password2': 'ResetStrongPass456!',
+        })
+        self.assertRedirects(done_resp, reverse('password_reset_complete'))
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('ResetStrongPass456!'))
+        self.assertFalse(self.user.check_password('StrongPassword123!'))
+
+    def test_password_change_flow(self):
+        anon = self.client.get(reverse('password_change'))
+        self.assertEqual(anon.status_code, 302)
+
+        self.client.force_login(self.user)
+        resp = self.client.post(reverse('password_change'), {
+            'old_password': 'StrongPassword123!',
+            'new_password1': 'UpdatedStrongPass789!',
+            'new_password2': 'UpdatedStrongPass789!',
+        })
+        self.assertRedirects(resp, reverse('profile'))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('UpdatedStrongPass789!'))

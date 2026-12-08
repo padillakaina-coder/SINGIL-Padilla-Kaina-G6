@@ -1,10 +1,13 @@
 from decimal import Decimal
+import smtplib
 
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
 
 from debts.models import Person, Transaction, refresh_statuses
 from .decorators import role_required
@@ -113,3 +116,61 @@ def profile_edit(request):
             return redirect('profile')
         messages.error(request, 'Please fix the errors below.')
     return render(request, 'accounts/profile_edit.html', {'form': form})
+
+
+class SingilPasswordChangeView(LoginRequiredMixin, auth_views.PasswordChangeView):
+    template_name = 'accounts/password_change.html'
+    success_url = reverse_lazy('profile')
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        form.fields['old_password'].widget.attrs.setdefault('placeholder', 'Enter your current password')
+        form.fields['new_password1'].widget.attrs.setdefault('placeholder', 'Enter a new password')
+        form.fields['new_password2'].widget.attrs.setdefault('placeholder', 'Confirm your new password')
+        return form
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Your password has been updated.')
+        return super().form_valid(form)
+
+
+class SingilPasswordResetView(auth_views.PasswordResetView):
+    template_name = 'accounts/password_reset_form.html'
+    email_template_name = 'accounts/password_reset_email.txt'
+    subject_template_name = 'accounts/password_reset_subject.txt'
+    success_url = reverse_lazy('password_reset_done')
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        form.fields['email'].widget.attrs.setdefault('placeholder', 'you@example.com')
+        return form
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except (smtplib.SMTPException, OSError):
+            messages.error(
+                self.request,
+                'Unable to send the password reset email right now. Please try again later or contact the administrator.',
+            )
+            return self.form_invalid(form)
+
+
+class SingilPasswordResetDoneView(auth_views.PasswordResetDoneView):
+    template_name = 'accounts/password_reset_done.html'
+
+
+class SingilPasswordResetConfirmView(auth_views.PasswordResetConfirmView):
+    template_name = 'accounts/password_reset_confirm.html'
+    success_url = reverse_lazy('password_reset_complete')
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if 'new_password1' in form.fields:
+            form.fields['new_password1'].widget.attrs.setdefault('placeholder', 'Enter a new password')
+            form.fields['new_password2'].widget.attrs.setdefault('placeholder', 'Confirm your new password')
+        return form
+
+
+class SingilPasswordResetCompleteView(auth_views.PasswordResetCompleteView):
+    template_name = 'accounts/password_reset_complete.html'

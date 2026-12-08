@@ -1,9 +1,12 @@
 {% extends 'base.html' %}
+{% block title %}Delete Transaction — SINGIL{% endblock %}
 {% block content %}
-<div class="card" style="max-width:560px;margin:0 auto;">
+<div class="card card-narrow">
   <h2>Delete this transaction?</h2>
-  <p>This permanently deletes the <strong>₱{{ transaction.principal_amount|floatformat:2 }}</strong> transaction with
-     <strong>{{ transaction.person.person_name }}</strong> and all of its repayments.</p>
+  <p class="text-muted">
+    This permanently deletes the <strong style="color:var(--ink);">₱{{ transaction.principal_amount|floatformat:"2g" }}</strong> transaction with
+    <strong style="color:var(--ink);">{{ transaction.person.person_name }}</strong> and all of its recorded repayments.
+  </p>
   <form method="post">{% csrf_token %}
     <div class="actions">
       <button type="submit" class="btn-danger">Yes, delete</button>

@@ -1,16 +1,36 @@
 {% extends 'base.html' %}
+{% block title %}Record Repayment — SINGIL{% endblock %}
 {% block content %}
-<div class="card" style="max-width:560px;margin:0 auto;">
+<div class="card card-narrow">
   <h2>Record Repayment</h2>
-  <p class="subtitle">{{ transaction.person.person_name }} — remaining balance:
-     <strong style="color:var(--brand-purple);">₱{{ transaction.remaining_balance|floatformat:2 }}</strong></p>
+  <p class="subtitle">
+    {{ transaction.person.person_name }} &middot; remaining balance:
+    <strong style="color:var(--brand-purple);">₱{{ transaction.remaining_balance|floatformat:"2g" }}</strong>
+  </p>
   <form method="post">{% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {{ field.errors }}
-    {% endfor %}
+    <div class="form-field">
+      <label for="{{ form.amount_paid.id_for_label }}">{{ form.amount_paid.label }} (₱)</label>
+      {{ form.amount_paid }}
+      <button
+        type="button"
+        class="quick-fill"
+        onclick="document.getElementById('{{ form.amount_paid.id_for_label }}').value='{{ transaction.remaining_balance }}';"
+      >
+        Fill full balance (₱{{ transaction.remaining_balance|floatformat:"2g" }})
+      </button>
+      {{ form.amount_paid.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.payment_date.id_for_label }}">{{ form.payment_date.label }}</label>
+      {{ form.payment_date }}
+      {{ form.payment_date.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+      {{ form.notes }}
+      {{ form.notes.errors }}
+    </div>
     <div class="actions">
       <button type="submit">Save repayment</button>
       <a class="btn btn-secondary" href="{% url 'transaction_detail' transaction.pk %}">Cancel</a>

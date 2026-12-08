@@ -1,21 +1,35 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}Log in — SINGIL{% endblock %}
 {% block content %}
-<div class="card auth-card">
-  <div class="auth-logo">
-    <img src="{% static 'images/singil-logo-horizontal.svg' %}" alt="SINGIL">
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-logo">
+      <img src="{% static 'images/singil-logo-horizontal.svg' %}" alt="SINGIL">
+    </div>
+    <h2>Welcome back</h2>
+    <p class="subtitle">Track who owes you and what you owe in one place.</p>
+    <form method="post">{% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-field">
+        <label for="id_username">Email</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="form-field">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <label for="id_password" style="margin-bottom:0;">Password</label>
+          <a href="{% url 'password_reset' %}" style="font-size:12.5px;font-weight:600;">Forgot password?</a>
+        </div>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn-block">Log in</button>
+    </form>
+    <p class="auth-footer">
+      No account yet? <a href="{% url 'register' %}">Create an account</a>
+    </p>
   </div>
-  <h2>Log in</h2>
-  <p class="subtitle">Track who owes you and what you owe in one place.</p>
-  <form method="post">{% csrf_token %}
-    {{ form.non_field_errors }}
-    <label for="id_username">Email</label>{{ form.username }}
-    <label for="id_password">Password</label>{{ form.password }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" style="width:100%;">Log in</button>
-  </form>
-  <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--muted);">
-    No account yet? <a href="{% url 'register' %}">Create an account</a>
-  </p>
 </div>
 {% endblock %}

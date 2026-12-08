@@ -1,16 +1,35 @@
 {% extends 'base.html' %}
+{% block title %}Edit Profile — SINGIL{% endblock %}
 {% block content %}
-<div class="card" style="max-width:560px;margin:0 auto;">
+<div class="card card-narrow">
   <h2>Edit Profile</h2>
+  <p class="subtitle">Update your personal contact details.</p>
   <form method="post">{% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {{ field.errors }}
-    {% endfor %}
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+        {{ form.first_name }}
+        {{ form.first_name.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+        {{ form.last_name }}
+        {{ form.last_name.errors }}
+      </div>
+      <div class="form-field full">
+        <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+        {{ form.email.errors }}
+      </div>
+      <div class="form-field full">
+        <label for="{{ form.contact_number.id_for_label }}">{{ form.contact_number.label }}</label>
+        {{ form.contact_number }}
+        {{ form.contact_number.errors }}
+      </div>
+    </div>
     <div class="actions">
-      <button type="submit">Save</button>
+      <button type="submit">Save changes</button>
       <a class="btn btn-secondary" href="{% url 'profile' %}">Cancel</a>
     </div>
   </form>

@@ -1,19 +1,55 @@
 {% extends 'base.html' %}
+{% block title %}{{ title }} — SINGIL{% endblock %}
 {% block content %}
-<div class="card" style="max-width:600px;margin:0 auto;">
+<div class="card card-narrow">
   <h2>{{ title }}</h2>
+  <p class="subtitle">Record the person, amount, and dates for this transaction.</p>
   {% if not form.fields.person.queryset.exists %}
-    <div class="msg error">You have no people yet. <a href="{% url 'person_list' %}">Add a person first.</a></div>
+    <div class="msg error">
+      You have no people yet. <a href="{% url 'person_list' %}" style="font-weight:700;text-decoration:underline;">Add a person first.</a>
+    </div>
   {% endif %}
   <form method="post">{% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {{ field.errors }}
-    {% endfor %}
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="{{ form.person.id_for_label }}">{{ form.person.label }}</label>
+        {{ form.person }}
+        {{ form.person.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.direction.id_for_label }}">{{ form.direction.label }}</label>
+        {{ form.direction }}
+        {{ form.direction.errors }}
+      </div>
+      <div class="form-field full">
+        <label for="{{ form.principal_amount.id_for_label }}">{{ form.principal_amount.label }} (₱)</label>
+        {{ form.principal_amount }}
+        {{ form.principal_amount.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.transaction_date.id_for_label }}">{{ form.transaction_date.label }}</label>
+        {{ form.transaction_date }}
+        {{ form.transaction_date.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.due_date.id_for_label }}">{{ form.due_date.label }}</label>
+        {{ form.due_date }}
+        {{ form.due_date.errors }}
+      </div>
+      <div class="form-field full">
+        <label for="{{ form.purpose.id_for_label }}">{{ form.purpose.label }}</label>
+        {{ form.purpose }}
+        {{ form.purpose.errors }}
+      </div>
+      <div class="form-field full">
+        <label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+        {{ form.notes }}
+        {{ form.notes.errors }}
+      </div>
+    </div>
     <div class="actions">
-      <button type="submit">Save</button>
+      <button type="submit">Save transaction</button>
       <a class="btn btn-secondary" href="{% url 'transaction_list' %}">Cancel</a>
     </div>
   </form>

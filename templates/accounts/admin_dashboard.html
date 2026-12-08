@@ -1,33 +1,64 @@
 {% extends 'base.html' %}
+{% block title %}Admin Dashboard — SINGIL{% endblock %}
 {% block content %}
-<div class="page-header">
+<section class="hero-banner">
   <div>
     <h2>Admin Dashboard</h2>
-    <p class="subtitle" style="margin:2px 0 0;">Aggregate platform overview (user transaction details stay private).</p>
+    <p>Aggregate platform overview — user transaction details stay strictly private.</p>
   </div>
-  <a class="btn btn-secondary" href="/admin/">Django admin</a>
-</div>
+  <div class="actions actions-inline">
+    <a class="btn btn-hero" href="/admin/">Open Django Admin</a>
+  </div>
+</section>
 
 <div class="stats-grid">
   <div class="stat-card">
-    <div class="stat-label">Registered Users</div>
+    <div class="stat-head">
+      <span class="stat-label">Registered Users</span>
+      <span class="stat-icon" aria-hidden="true">&#9786;</span>
+    </div>
     <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-meta">Active non-admin accounts</div>
   </div>
   <div class="stat-card cyan">
-    <div class="stat-label">Transactions Recorded</div>
+    <div class="stat-head">
+      <span class="stat-label">Transactions Recorded</span>
+      <span class="stat-icon" aria-hidden="true">#</span>
+    </div>
     <div class="stat-value">{{ total_transactions }}</div>
+    <div class="stat-meta">Aggregate count across all users</div>
   </div>
 </div>
 
 <div class="card">
   <h3>Newest accounts</h3>
-  <div class="table-wrap">
-    <table>
-      <tr><th>Name</th><th>Email</th><th>Joined</th></tr>
-      {% for u in users %}
-      <tr><td>{{ u.first_name }} {{ u.last_name }}</td><td>{{ u.email }}</td><td>{{ u.date_joined|date:"M d, Y" }}</td></tr>
-      {% empty %}<tr><td colspan="3" style="color:var(--muted);">No users yet.</td></tr>{% endfor %}
-    </table>
-  </div>
+  {% if users %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Joined</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>
+              <span class="person-cell">
+                <span class="avatar">{{ u.initials }}</span>
+                <span>{{ u.first_name }} {{ u.last_name }}</span>
+              </span>
+            </td>
+            <td class="text-muted">{{ u.email }}</td>
+            <td class="text-muted">{{ u.date_joined|date:"M d, Y" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>No registered users yet</h4>
+      <p>New accounts will appear here as users sign up.</p>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}

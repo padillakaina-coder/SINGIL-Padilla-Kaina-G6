@@ -99,3 +99,4 @@ python manage.py refresh_statuses
 ## Documentation
 - Final SRS / SDD: `docs/SINGIL-Padilla-Kaina-G6-SRS.pdf`
 - PD3 Hardening Report: `docs/SINGIL-Padilla-Kaina-G6-PD3.pdf`
+- PD2 Completion Report: `docs/SINGIL-Padilla-Kaina-G6-PD2.pdf`
